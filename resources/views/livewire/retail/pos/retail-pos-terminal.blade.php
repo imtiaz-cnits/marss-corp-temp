@@ -1044,6 +1044,44 @@
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Address Details</label>
                     <input type="text" wire:model="newCustAddress" placeholder="Enter Address Details" class="w-full h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:border-[#16a34a]">
                 </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Customer Photo</label>
+                    <div class="customer-photo-upload-box flex items-center justify-start gap-3 p-3 rounded-xl border-[1.5px] border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+                        <!-- Preview Box -->
+                        <div class="w-[60px] h-[60px] sm:w-[72px] sm:h-[60px] rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                            @if($newCustPhoto)
+                                <img src="{{ $newCustPhoto->temporaryUrl() }}" alt="Preview" class="w-full h-full object-cover rounded-lg">
+                            @else
+                                <svg class="w-7 h-7 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                            @endif
+                        </div>
+
+                        <!-- File Input & Info -->
+                        <div class="flex-grow min-w-0 text-left">
+                            <label class="h-[38px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#16a34a] hover:text-[#15803d] text-slate-700 dark:text-slate-200 font-semibold text-xs inline-flex items-center gap-2 cursor-pointer shadow-sm transition">
+                                <svg class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <span>Upload Photo</span>
+                                <input type="file" wire:model="newCustPhoto" accept="image/*" class="hidden">
+                            </label>
+                            <p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-1.5 mb-0">
+                                @if($newCustPhoto)
+                                    <span class="text-emerald-600 font-bold inline-flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> {{ $newCustPhoto->getClientOriginalName() }}</span>
+                                @else
+                                    PNG, JPEG or GIF (up to 1 MB)
+                                @endif
+                            </p>
+                            @error('newCustPhoto') <span class="text-xs text-red-600 block mt-1">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button type="button" wire:click="closeModals" class="h-[38px] px-4 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold cursor-pointer">Cancel</button>
@@ -1088,7 +1126,7 @@
                 </div>
                 <div class="sm:col-span-4">
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Category</label>
-                    <select wire:model="newProdCategoryId" class="w-full h-[38px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold">
+                    <select wire:model.live="newProdCategoryId" class="w-full h-[38px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold">
                         <option value="">Select Category</option>
                         @foreach($categories as $c)
                             <option value="{{ $c->id }}">{{ $c->category_name }}</option>
@@ -1117,20 +1155,65 @@
                     <input type="number" step="any" min="0" wire:model="newProdQty" class="w-full h-[38px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-sky-700">
                 </div>
 
-                <div class="sm:col-span-12">
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Door Handedness (Optional)</label>
-                    <select wire:model="newProdDoorSide" class="w-full h-[38px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold">
-                        <option value="">None / General</option>
-                        <option value="Left">Left Handed</option>
-                        <option value="Right">Right Handed</option>
-                        <option value="Both">Both</option>
-                    </select>
-                </div>
+                @if($this->isDoorCategory())
+                    <div class="sm:col-span-12">
+                        <div class="p-2.5 sm:p-3 rounded-xl" style="background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1.5px dashed #86efac;">
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="font-bold text-emerald-700 dark:text-emerald-800 m-0 flex items-center gap-1.5 text-xs sm:text-[12.5px]">
+                                    <i class="fa-solid fa-door-open text-emerald-600"></i>
+                                    <span>Door Handedness &amp; Specific Quantities</span>
+                                </label>
+                                <span class="bg-emerald-600 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">
+                                    Total Door Stock: {{ ((float)($newProdDoorQtyLeft ?: 0) + (float)($newProdDoorQtyRight ?: 0) + (float)($newProdDoorQtyBoth ?: 0)) }}
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <!-- Left Handed -->
+                                <div class="rounded-xl bg-white dark:bg-slate-800 border-2 {{ ((float)($newProdDoorQtyLeft ?: 0) > 0) ? 'border-[#4f46e5] shadow-sm' : 'border-slate-200 dark:border-slate-700' }} text-center p-2 transition-all">
+                                    <div class="flex items-center justify-center gap-1 mb-1.5 font-bold text-xs" style="color: #4f46e5;">
+                                        <span class="text-sm">👈</span>
+                                        <span>Left Handed</span>
+                                    </div>
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <label class="font-bold text-slate-500 dark:text-slate-400 text-[11px] tracking-wide m-0">QTY:</label>
+                                        <input type="number" min="0" step="any" wire:model.live="newProdDoorQtyLeft" placeholder="0" class="w-[60px] sm:w-[85px] h-[32px] text-center font-bold rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-xs px-1 outline-none focus:border-[#4f46e5]">
+                                    </div>
+                                </div>
+
+                                <!-- Right Handed -->
+                                <div class="rounded-xl bg-white dark:bg-slate-800 border-2 {{ ((float)($newProdDoorQtyRight ?: 0) > 0) ? 'border-[#16a34a] shadow-sm' : 'border-slate-200 dark:border-slate-700' }} text-center p-2 transition-all">
+                                    <div class="flex items-center justify-center gap-1 mb-1.5 font-bold text-xs" style="color: #16a34a;">
+                                        <span class="text-sm">👉</span>
+                                        <span>Right Handed</span>
+                                    </div>
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <label class="font-bold text-slate-500 dark:text-slate-400 text-[11px] tracking-wide m-0">QTY:</label>
+                                        <input type="number" min="0" step="any" wire:model.live="newProdDoorQtyRight" placeholder="0" class="w-[60px] sm:w-[85px] h-[32px] text-center font-bold rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-xs px-1 outline-none focus:border-[#16a34a]">
+                                    </div>
+                                </div>
+
+                                <!-- Both / Universal -->
+                                <div class="rounded-xl bg-white dark:bg-slate-800 border-2 {{ ((float)($newProdDoorQtyBoth ?: 0) > 0) ? 'border-[#2563eb] shadow-sm' : 'border-slate-200 dark:border-slate-700' }} text-center p-2 transition-all">
+                                    <div class="flex items-center justify-center gap-1 mb-1.5 font-bold text-xs" style="color: #2563eb;">
+                                        <span class="text-sm">↔️</span>
+                                        <span>Both / Universal</span>
+                                    </div>
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <label class="font-bold text-slate-500 dark:text-slate-400 text-[11px] tracking-wide m-0">QTY:</label>
+                                        <input type="number" min="0" step="any" wire:model.live="newProdDoorQtyBoth" placeholder="0" class="w-[60px] sm:w-[85px] h-[32px] text-center font-bold rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-xs px-1 outline-none focus:border-[#2563eb]">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button type="button" wire:click="closeModals" class="h-[38px] px-4 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold cursor-pointer">Cancel</button>
-                <button type="submit" class="h-[38px] px-5 rounded-lg bg-[#15803d] hover:bg-[#166534] text-white text-xs font-bold cursor-pointer">Save &amp; Add to Cart</button>
+                <button type="submit" class="h-[38px] px-5 rounded-lg bg-[#15803d] hover:bg-[#166534] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-cart-shopping"></i> Create &amp; Add to Cart
+                </button>
             </div>
         </form>
     </x-ui.modal>

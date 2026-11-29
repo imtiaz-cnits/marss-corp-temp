@@ -17,6 +17,7 @@ class BatteryProduct extends Model
         'quantity',
         'cost_price',
         'sell_price',
+        'door_side',
         'status',
         'product_code',
         'brand_id',

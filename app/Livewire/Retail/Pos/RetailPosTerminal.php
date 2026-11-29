@@ -9,17 +9,21 @@ use App\Models\Retail\RetailOrder;
 use App\Models\Retail\RetailProduct;
 use App\Models\Retail\RetailUnit;
 use App\Services\Retail\RetailSalesService;
+use App\Services\Shared\SafeImageUploadService;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts::pos')]
 #[Title('Point of Sale - MARSS Corporation')]
 class RetailPosTerminal extends Component
 {
+    use WithFileUploads;
+
     public string $search = '';
 
     public string $barcodeInput = '';
@@ -68,6 +72,8 @@ class RetailPosTerminal extends Component
 
     public string $newCustAddress = '';
 
+    public $newCustPhoto = null;
+
     // Quick-add Product modal
     public bool $showProductModal = false;
 
@@ -82,6 +88,12 @@ class RetailPosTerminal extends Component
     public string $newProdSell = '0';
 
     public string $newProdDoorSide = '';
+
+    public string $newProdDoorQtyLeft = '';
+
+    public string $newProdDoorQtyRight = '';
+
+    public string $newProdDoorQtyBoth = '';
 
     public ?int $newProdBrandId = null;
 
@@ -303,6 +315,60 @@ class RetailPosTerminal extends Component
         return Money::maxZero(Money::sub($this->netPayable(), Money::maxZero($this->paid_amount)));
     }
 
+    public function updatedNewProdCategoryId($value): void
+    {
+        if (! $this->isDoorCategory()) {
+            $this->reset(['newProdDoorQtyLeft', 'newProdDoorQtyRight', 'newProdDoorQtyBoth', 'newProdDoorSide']);
+        }
+    }
+
+    public function updatedNewProdDoorQtyLeft(): void
+    {
+        $this->calculateDoorTotal();
+    }
+
+    public function updatedNewProdDoorQtyRight(): void
+    {
+        $this->calculateDoorTotal();
+    }
+
+    public function updatedNewProdDoorQtyBoth(): void
+    {
+        $this->calculateDoorTotal();
+    }
+
+    public function calculateDoorTotal(): void
+    {
+        $left = (float) $this->newProdDoorQtyLeft;
+        $right = (float) $this->newProdDoorQtyRight;
+        $both = (float) $this->newProdDoorQtyBoth;
+        $total = $left + $right + $both;
+        $this->newProdQty = (string) $total;
+
+        if ($left > 0 && $right == 0 && $both == 0) {
+            $this->newProdDoorSide = 'Left Handed';
+        } elseif ($right > 0 && $left == 0 && $both == 0) {
+            $this->newProdDoorSide = 'Right Handed';
+        } elseif ($both > 0 && $left == 0 && $right == 0) {
+            $this->newProdDoorSide = 'Both Handed';
+        } elseif ($total > 0) {
+            $this->newProdDoorSide = 'Multi Handed';
+        } else {
+            $this->newProdDoorSide = '';
+        }
+    }
+
+    public function isDoorCategory(): bool
+    {
+        if (! $this->newProdCategoryId) {
+            return false;
+        }
+
+        $category = RetailCategory::find($this->newProdCategoryId);
+
+        return $category && str_contains(strtolower($category->category_name ?? ''), 'door');
+    }
+
     public function createQuickCustomer(): void
     {
         $this->validate([
@@ -312,7 +378,13 @@ class RetailPosTerminal extends Component
             'newCustNid' => ['nullable', 'string', 'max:60'],
             'newCustPrevDue' => ['nullable', 'numeric', 'min:0'],
             'newCustAddress' => ['nullable', 'string', 'max:255'],
+            'newCustPhoto' => ['nullable', 'image', 'max:1024'],
         ]);
+
+        $photoUrl = null;
+        if ($this->newCustPhoto) {
+            $photoUrl = app(SafeImageUploadService::class)->store($this->newCustPhoto, 'customers');
+        }
 
         $maxId = (int) (RetailCustomer::max('id') ?? 0);
         $customer = RetailCustomer::create([
@@ -323,12 +395,13 @@ class RetailPosTerminal extends Component
             'nid' => trim($this->newCustNid) ?: null,
             'address_details' => trim($this->newCustAddress),
             'previous_due_amount' => Money::round($this->newCustPrevDue ?: 0),
+            'img_url' => $photoUrl,
             'date' => Carbon::today()->toDateString(),
             'user_id' => Auth::id(),
         ]);
 
         $this->customer_id = $customer->id;
-        $this->reset(['newCustName', 'newCustMobile', 'newCustEmail', 'newCustNid', 'newCustPrevDue', 'newCustAddress', 'showCustomerModal']);
+        $this->reset(['newCustName', 'newCustMobile', 'newCustEmail', 'newCustNid', 'newCustPrevDue', 'newCustAddress', 'newCustPhoto', 'showCustomerModal']);
         $this->dispatch('toast', type: 'success', message: "Customer '{$customer->customer_name}' created & selected!");
     }
 
@@ -363,12 +436,13 @@ class RetailPosTerminal extends Component
         if ((int) $this->newProdQty > 0) {
             $this->addToCart($product->id);
         }
-        $this->reset(['newProdName', 'newProdCode', 'newProdQty', 'newProdCost', 'newProdSell', 'newProdDoorSide', 'newProdBrandId', 'newProdCategoryId', 'newProdUnitId', 'showProductModal']);
+        $this->reset(['newProdName', 'newProdCode', 'newProdQty', 'newProdCost', 'newProdSell', 'newProdDoorSide', 'newProdDoorQtyLeft', 'newProdDoorQtyRight', 'newProdDoorQtyBoth', 'newProdBrandId', 'newProdCategoryId', 'newProdUnitId', 'showProductModal']);
         $this->dispatch('toast', type: 'success', message: "Product '{$product->product_name}' created!");
     }
 
     public function closeModals(): void
     {
+        $this->reset(['newCustPhoto', 'newProdDoorQtyLeft', 'newProdDoorQtyRight', 'newProdDoorQtyBoth']);
         $this->showCustomerModal = false;
         $this->showProductModal = false;
     }
