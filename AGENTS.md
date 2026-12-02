@@ -1,7 +1,7 @@
 <laravel-boost-guidelines>
 # Laravel Application
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+This repository contains a Laravel application.... Complete the following setup before working on the user's request.
 
 ## Prerequisites
 
